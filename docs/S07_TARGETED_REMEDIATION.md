@@ -1,0 +1,7 @@
+# Step 08 targeted S07-N01–N04 remediation
+Baseline da951da75e12ab2be98e7fe05cf1b9c8fde10078 / PR #42. Step 07 report verified 60/60 file hashes by owner-side reviewer; its independent results remain scoped to baseline. No real data, university document, screenshots or fonts added.
+- N01: LF-normalized profile digest (CRLF only), explicit scheme, legacy exact LF/CRLF variants supported. DOCX hash still exact. Changed profile content rejected. Tests simulate both checkout directions, not actual Windows execution.
+- N02: preserve terminal ? and ! across journal/book/thesis/website drafts; otherwise period separator. Not full APA acceptance.
+- N03: scoped OOXML b/bCs audit, direct absolute values, paragraph/character style toggle inheritance and document defaults. Unknown properties or table-style context unresolved unless direct override. Caption regular, table label bold; label size remains provisional. No Word rendering claim.
+- N04: integral df display and F(df1, df2) for primary inference, 3 decimals retained. Raw statistical engine and JSON/XLSX numerical values unchanged; report presentation and fact ledger rendering only.
+Re-run independent Step 07 probes for these four findings, full regression, IA42, independent 71-value oracle and coefficient 44-cell cross-format checks, exact HEAD. New commit needs new evidence; do not transfer prior acceptance automatically. Word Desktop, approved templates, real benchmark, unresolved advisor choices, rights, iPhone and owner release gates still BLOCKED. No merge or real-data enablement.
