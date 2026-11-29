@@ -127,3 +127,36 @@ class RUStyleTests(unittest.TestCase):
                     checks=[c for c in qa["checks"] if c["field"] in ("b","bCs")]
                     self.assertTrue(checks)
                     self.assertTrue(all(c["status"]=="PASS" for c in checks) if defect=="none" else any(c["status"]=="FAIL" for c in checks))
+
+    def test_s08_n03_unknown_character_style_never_passes(self):
+        from ru_thesis_builder import make_styles
+        from ru_word_runs import add_script_runs
+        from docx.enum.style import WD_STYLE_TYPE
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"style_context.docx"
+            for defect in ("valid","missing","missing_with_direct","wrong_type","empty","duplicate_reference","missing_base","cycle"):
+                with self.subTest(defect=defect):
+                    doc=Document();make_styles(doc,get_profile(PROFILE))
+                    cap=add_script_runs(doc.add_paragraph(style="RU Caption"),"ชื่อตาราง Caption")
+                    run=cap.runs[0]
+                    st=doc.styles.add_style("Known Character",WD_STYLE_TYPE.CHARACTER)
+                    sid=st.style_id
+                    if defect in ("missing","missing_with_direct"):sid="MissingCharacterStyle"
+                    elif defect=="wrong_type":sid=cap.style.style_id
+                    elif defect=="empty":sid=""
+                    elif defect in ("missing_base","cycle"):
+                        base=OxmlElement("w:basedOn")
+                        base.set(qn("w:val"),"MissingBase" if defect=="missing_base" else sid)
+                        st._element.append(base)
+                    pr=run._r.get_or_add_rPr()
+                    ref=OxmlElement("w:rStyle");ref.set(qn("w:val"),sid);pr.insert(0,ref)
+                    if defect=="duplicate_reference":
+                        ref2=OxmlElement("w:rStyle");ref2.set(qn("w:val"),sid);pr.insert(0,ref2)
+                    if defect=="missing_with_direct":
+                        run.bold=False
+                        bcs=OxmlElement("w:bCs");bcs.set(qn("w:val"),"0");pr.append(bcs)
+                    doc.save(path)
+                    qa=audit_styles(path,{"RUCaption":"caption"})
+                    checks=[c for c in qa["checks"] if c["location"]=="body/p:0/run:0" and c["field"] in ("b","bCs")]
+                    self.assertEqual(len(checks),2)
+                    self.assertEqual({c["status"] for c in checks},{"PASS" if defect=="valid" else "UNRESOLVED"})

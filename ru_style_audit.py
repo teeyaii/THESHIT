@@ -22,6 +22,25 @@ def style_value(p,key):
         return round(value.pt,4)
     return value
 
+def character_style_context_known(run,p):
+    """Check raw references before python-docx can fall back to a default style."""
+    rpr=run._r.rPr
+    refs=[] if rpr is None else rpr.findall(qn("w:rStyle"))
+    if not refs:return True
+    if len(refs)!=1:return False
+    sid=refs[0].get(qn("w:val"))
+    styles=p.part.document.styles.element.findall(qn("w:style"))
+    seen=set()
+    while True:
+        if not sid or sid in seen:return False
+        seen.add(sid)
+        matches=[s for s in styles if s.get(qn("w:styleId"))==sid]
+        if len(matches)!=1 or matches[0].get(qn("w:type"))!="character":return False
+        bases=matches[0].findall(qn("w:basedOn"))
+        if not bases:return True
+        if len(bases)!=1:return False
+        sid=bases[0].get(qn("w:val"))
+
 def weight_value(run,p,tag):
     """Scoped OOXML bold resolution: direct value absolute; styles are toggles.
     Unknown values, table-style context and duplicate property nodes are unresolved.
@@ -36,6 +55,7 @@ def weight_value(run,p,tag):
         if v in ("1","true","on"):return True
         if v in ("0","false","off"):return False
         return None
+    if not character_style_context_known(run,p):return None
     direct=read(run._r.rPr)
     if direct!="absent":return direct
     if p._p.xpath("ancestor::w:tbl"):return None
@@ -119,14 +139,16 @@ def audit_styles(path,role_by_style,template_rules=None,profile_id=PROFILE,*,sec
         for i,r in enumerate(p.runs):
             if not r.text.strip():
                 continue
-            nodes=list(property_nodes(r,p))
+            style_known=character_style_context_known(r,p)
+            nodes=list(property_nodes(r,p)) if style_known else []
             thai=any("\u0e00"<=c<="\u0e7f" for c in r.text)
             latin=any(c.isascii() and c.isalnum() for c in r.text)
             rloc=f"{loc}/run:{i}"
             if "bold" in rules:
                 for weight in ("b","bCs"):
                     compare(rloc,weight,weight_value(r,p,weight),rules["bold"])
-                    checks[-1]["reason"]="RU p11 / physical13: caption regular, table label bold; scoped effective weight, Word visual QA pending"
+                    checks[-1]["reason"]=("RU p11 / physical13: caption regular, table label bold; scoped effective weight, Word visual QA pending"
+                                          if style_known else "Unknown or invalid explicit character style reference; no fallback accepted")
             for slot in (["cs"] if thai else [])+(["ascii","hAnsi"] if latin or not thai else []):
                 compare(rloc,"font_"+slot,font_value(nodes,slot),rules["font"])
             for tag in (["szCs"] if thai else [])+(["sz"] if latin or not thai else []):
