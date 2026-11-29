@@ -41,3 +41,12 @@ class WritingTests(unittest.TestCase):
             self.assertIn(LABEL,(out/"SYNTHETIC_draft.txt").read_text(encoding="utf-8"))
             with self.assertRaises(FileExistsError):
                 export_draft(sample(),out)
+
+    def test_s07_n04_f_and_integer_df(self):
+        report=sample();d=draft(report);m=report["model"]
+        text=next(p["text"] for p in d["paragraphs"] if p["id"]=="results-model")
+        self.assertIn(f"F({int(m['df_model'])}, {int(m['df_residual'])})",text)
+        self.assertIn(f"({m['primary_inference']})",text)
+        df=next(f for f in d["facts"] if f["id"]=="F08")
+        self.assertEqual(df["rendered"],str(int(m["df_residual"])))
+        self.assertEqual(df["value"],m["df_residual"])

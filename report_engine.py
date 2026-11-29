@@ -68,6 +68,10 @@ def display_cell(name,row,column,value):
     is_p=(name=="Model" and column==1 and row[0] in ("OLS F p","HC3 F p")) or (name=="Coefficients" and column in (4,8)) or (name=="Diagnostics" and column==1 and str(row[0]).endswith("_p"))
     if is_p:
         return "< .001" if value<.001 else f"{value:.3f}".removeprefix("0")
+    if name=="Model" and column==1 and row[0] in ("Model df","Residual df"):
+        if not math.isfinite(value) or value<0 or value!=int(value):
+            raise ValueError("Expected nonnegative integral degrees of freedom")
+        return str(int(value))
     if type(value) is int:return str(value)
     display=f"{value:.3f}"
     if name=="Correlation" or (name=="Model" and row[0] in ("R squared","Adjusted R squared")):
@@ -110,7 +114,8 @@ def build_report(report,output_dir):
                 if isinstance(value,float):
                     # Keep raw numeric values; p-value convention is a display format.
                     is_p=(name=="Model" and j==1 and row[0] in ("OLS F p","HC3 F p")) or (name=="Coefficients" and j in (4,8)) or (name=="Diagnostics" and j==1 and str(row[0]).endswith("_p"))
-                    cell.number_format='[<0.001]"< .001";.000' if is_p else "0.000"
+                    is_df=name=="Model" and j==1 and row[0] in ("Model df","Residual df")
+                    cell.number_format="0" if is_df else ('[<0.001]"< .001";.000' if is_p else "0.000")
             md.append("| "+" | ".join(md_value(display_cell(name,row,j,v)) for j,v in enumerate(row))+" |")
             if i==0:
                 md.append("| "+" | ".join("---" for _ in row)+" |")

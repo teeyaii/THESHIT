@@ -34,6 +34,9 @@ def common_fields(r):
     title=required(r["title"]).rstrip(".")
     return authors+" ("+str(year)+"). ",title
 
+def title_separator(title):
+    return " " if title.endswith(("?","!")) else ". "
+
 def reviewed_link(r):
     if r.get("doi"):
         doi=normalize_doi(r["doi"])
@@ -55,7 +58,7 @@ def journal_segments(r):
     locator=required(pages) if pages else "Article "+required(article)
     suffix=("("+required(issue)+")" if issue else "")+", "+locator+"."
     link=reviewed_link(r)
-    return [(prefix+title+". ",False),
+    return [(prefix+title+title_separator(title),False),
             (journal+", "+volume,True),(suffix+(" "+link if link else ""),False)]
 
 def reference_segments(r):
@@ -73,7 +76,7 @@ def reference_segments(r):
         tail=required(r["site_name"])+"."
         if not link:raise ValueError("Reviewed website URL required")
     else:raise ValueError("Unsupported reference type")
-    return [(prefix,False),(title,True),(". "+tail+(" "+link if link else ""),False)]
+    return [(prefix,False),(title,True),(title_separator(title)+tail+(" "+link if link else ""),False)]
 
 def prepare(records):
     ids=set();dois=set();entries=[]

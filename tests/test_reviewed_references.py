@@ -35,3 +35,13 @@ class ReferenceTests(unittest.TestCase):
             item=dict(r,type=kind,**fields)
             self.assertEqual(prepare([item])["entries"][0]["type"],kind)
             with self.assertRaises(ValueError):prepare([dict(item,metadata_review_status="CANDIDATE")])
+
+    def test_s07_n02_title_terminal_punctuation(self):
+        for title,ending in (("A question?","? "),("An exclamation!","! "),("Regular title",". "),("Already punctuated.",". ")):
+            for kind,extra in (("journal_article",{}),("book",{"publisher":"Press"}),("thesis",{"thesis_description":"Master thesis","institution":"University"}),("website",{"site_name":"Site","url":"https://example.org/x"})):
+                with self.subTest(title=title,kind=kind):
+                    r=dict(fixture(),title=title,type=kind,**extra)
+                    t="".join(x["text"] for x in prepare([r])["entries"][0]["segments"])
+                    self.assertIn(title.rstrip(".")+(" " if ending in ("? ","! ") else ". "),t)
+                    self.assertNotIn("?.",t)
+                    self.assertNotIn("!.",t)

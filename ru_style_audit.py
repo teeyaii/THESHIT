@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from docx import Document
 from docx.oxml.ns import qn
-from ru_format_audit import get_profile, paragraph_property, property_nodes, font_value, size_value
+from ru_format_audit import get_profile, paragraph_property, property_nodes, font_value, size_value, chain
 
 PROFILE="ru_mba_campus_2569_working"
 ROLES={"body","chapter","heading","table","caption","bibliography","toc_title","appendix_divider","heading1","heading2","front_title","bibliography_title","fixture_notice","heading3","heading4","heading5","table_label"}
@@ -22,6 +22,34 @@ def style_value(p,key):
         return round(value.pt,4)
     return value
 
+def weight_value(run,p,tag):
+    """Scoped OOXML bold resolution: direct value absolute; styles are toggles.
+    Unknown values, table-style context and duplicate property nodes are unresolved.
+    Not a Word renderer.
+    """
+    def read(node):
+        if node is None:return "absent"
+        values=node.findall(qn("w:"+tag))
+        if not values:return "absent"
+        if len(values)!=1:return None
+        v=values[0].get(qn("w:val"),"1")
+        if v in ("1","true","on"):return True
+        if v in ("0","false","off"):return False
+        return None
+    direct=read(run._r.rPr)
+    if direct!="absent":return direct
+    if p._p.xpath("ancestor::w:tbl"):return None
+    defaults=p.part.document.styles.element.find(qn("w:docDefaults"))
+    default_rpr=None if defaults is None else defaults.find(qn("w:rPrDefault"))
+    value=read(None if default_rpr is None else default_rpr.find(qn("w:rPr")))
+    if value is None:return None
+    value=False if value=="absent" else value
+    for style in list(reversed(list(chain(p.style))))+list(reversed(list(chain(run.style)))):
+        setting=read(style._element.find(qn("w:rPr")))
+        if setting is None:return None
+        if setting is True:value=not value
+    return value
+
 def role_rules(profile,role):
     size={"body":profile["body"]["size_pt"],"chapter":profile["chapter_size_pt"],
           "bibliography":profile.get("bibliography_pt"),"toc_title":profile.get("toc_title_pt"),
@@ -37,6 +65,8 @@ def role_rules(profile,role):
     rules={"size_pt":size,"font":profile["body"]["font"]}
     if role=="table":rules["minimum_pt"]=profile.get("table_text_min_pt")
     if role=="table_label":rules["size_pt"]=None
+    if profile.get("table_caption_pt") is not None and role in ("caption","table_label"):
+        rules["bold"]=role=="table_label"
     if role=="body" and profile["body"]["first_line_mm"] is not None:
         rules["paragraph"]={"first_line_indent":profile["body"]["first_line_mm"]*72/25.4}
     else:
@@ -93,6 +123,10 @@ def audit_styles(path,role_by_style,template_rules=None,profile_id=PROFILE,*,sec
             thai=any("\u0e00"<=c<="\u0e7f" for c in r.text)
             latin=any(c.isascii() and c.isalnum() for c in r.text)
             rloc=f"{loc}/run:{i}"
+            if "bold" in rules:
+                for weight in ("b","bCs"):
+                    compare(rloc,weight,weight_value(r,p,weight),rules["bold"])
+                    checks[-1]["reason"]="RU p11 / physical13: caption regular, table label bold; scoped effective weight, Word visual QA pending"
             for slot in (["cs"] if thai else [])+(["ascii","hAnsi"] if latin or not thai else []):
                 compare(rloc,"font_"+slot,font_value(nodes,slot),rules["font"])
             for tag in (["szCs"] if thai else [])+(["sz"] if latin or not thai else []):

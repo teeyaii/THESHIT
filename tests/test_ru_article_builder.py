@@ -54,3 +54,28 @@ class ArticleTests(unittest.TestCase):
             mp=out/"SYNTHETIC_article_manifest.json";m=json.loads(mp.read_text(encoding="utf-8"))
             m["docx_sha256"]=digest(path);mp.write_text(json.dumps(m),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"Abstract heading"):verify(out)
+
+    def test_s07_n01_profile_eol_roundtrip_and_content_tamper(self):
+        import json
+        import ru_article_builder as a
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);profile=root/"profile.json"
+            lf=a.PROFILE.read_bytes().replace(b"\r\n",b"\n")
+            crlf=lf.replace(b"\n",b"\r\n")
+            with patch.object(a,"PROFILE",profile):
+                for i,(source,dest) in enumerate(((lf,crlf),(crlf,lf))):
+                    profile.write_bytes(source)
+                    out=root/str(i);qa=a.build(sample(),out)
+                    profile.write_bytes(dest)
+                    self.assertEqual(a.verify(out),qa)
+                    mp=out/"SYNTHETIC_article_manifest.json"
+                    manifest=json.loads(mp.read_text(encoding="utf-8"))
+                    self.assertEqual(manifest["layout_profile_hash_scheme"],"LF_NORMALIZED_V1")
+                    import hashlib
+                    manifest.pop("layout_profile_hash_scheme")
+                    manifest["layout_profile_sha256"]=hashlib.sha256(source).hexdigest()
+                    mp.write_text(json.dumps(manifest),encoding="utf-8")
+                    self.assertEqual(a.verify(out),qa)
+                    profile.write_bytes(dest.replace(b'"body_pt": 16',b'"body_pt": 17'))
+                    with self.assertRaises(ValueError):a.verify(out)

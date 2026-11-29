@@ -18,6 +18,11 @@ def fmt(v, *, p_value=False, bounded=False):
     if bounded:text=text.replace("-0.","-.") if text.startswith("-0.") else text.removeprefix("0") if text.startswith("0.") else text
     return text
 
+def df_text(v):
+    if type(v) not in (int,float) or not math.isfinite(v) or v<0 or v!=int(v):
+        raise ValueError("Expected nonnegative integral degrees of freedom")
+    return str(int(v))
+
 def p_expression(value):
     return value if value.startswith("<") else "= "+value
 
@@ -35,7 +40,7 @@ def draft(report):
     facts=[]
     def add(fid,path,value):
         field=path.rsplit("/",1)[-1]
-        rendered=fmt(value,p_value=field in ("p","hc3_p","f_p","hc3_f_p"),bounded=field in ("r_squared","adjusted_r_squared"))
+        rendered=df_text(value) if field in ("df_model","df_residual") else fmt(value,p_value=field in ("p","hc3_p","f_p","hc3_f_p"),bounded=field in ("r_squared","adjusted_r_squared"))
         facts.append({"id":fid,"json_path":path,"value":value,"rendered":rendered})
         return rendered
     def number(fid,key):
@@ -48,10 +53,10 @@ def draft(report):
     fields=[("F04","r_squared","R²"),("F05","adjusted_r_squared","Adjusted R²"),
             ("F06","hc3_f" if robust else "f",f"F ({primary})"),
             ("F07","hc3_f_p" if robust else "f_p","p"),("F08","df_residual","df residual"),("F09","df_model","df model")]
-    parts=[]
-    for fid,key,name in fields:
-        value=add(fid,"/model/"+key,model[key])
-        parts.append(name+" "+(p_expression(value) if key.endswith("f_p") else "= "+value))
+    rendered={fid:add(fid,"/model/"+key,model[key]) for fid,key,name in fields}
+    parts=[f"R² = {rendered['F04']}",f"Adjusted R² = {rendered['F05']}",
+           f"F({rendered['F09']}, {rendered['F08']}) = {rendered['F06']} ({primary})",
+           "p "+p_expression(rendered["F07"])]
     paragraphs.append({"id":"results-model","section":"Results","fact_ids":[r[0] for r in fields],
                        "text":"ผลการวิเคราะห์แบบจำลองในชุดข้อมูลสังเคราะห์: "+", ".join(parts)})
     for i,row in enumerate(model["coefficients"]):

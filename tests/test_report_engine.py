@@ -43,3 +43,21 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_report(invalid,out)
             self.assertFalse(out.exists())
+
+    def test_s07_n04_integer_df_all_formats_raw_preserved(self):
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)/"report";r=result();qa=build_report(r,out)
+            m=r["model"];doc=Document(out/"SYNTHETIC_report.docx")
+            rows={row.cells[0].text:row.cells[1].text for row in doc.tables[3].rows}
+            self.assertEqual(rows["Residual df"],str(int(m["df_residual"])))
+            self.assertEqual(rows["Model df"],str(int(m["df_model"])))
+            self.assertIn(f"| Residual df | {int(m['df_residual'])} |",(out/"SYNTHETIC_report.md").read_text(encoding="utf-8"))
+            wb=load_workbook(out/"SYNTHETIC_tables.xlsx")
+            try:
+                cell=next(row[1] for row in wb["Model"].iter_rows() if row[0].value=="Residual df")
+                self.assertEqual(cell.value,m["df_residual"])
+                self.assertEqual(cell.number_format,"0")
+            finally:wb.close()
+            self.assertEqual(json.loads((out/"SYNTHETIC_results.json").read_text(encoding="utf-8")),r)
+            self.assertEqual(verify_report(out),qa)

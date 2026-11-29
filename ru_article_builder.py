@@ -19,6 +19,22 @@ NOTICE="SYNTHETIC ARTICLE STRUCTURE — NOT FOR SUBMISSION"
 def digest(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
+def profile_digest(path):
+    # Normalize only CRLF, not JSON content, indentation, or other bytes.
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n",b"\n")).hexdigest()
+
+def profile_matches(manifest,path):
+    raw=Path(path).read_bytes().replace(b"\r\n",b"\n")
+    expected=manifest.get("layout_profile_sha256")
+    scheme=manifest.get("layout_profile_hash_scheme")
+    if scheme=="LF_NORMALIZED_V1":
+        return expected==profile_digest(path)
+    if scheme is None:
+        # Legacy manifests used raw checkout bytes; accept only the two EOL variants.
+        return expected in (hashlib.sha256(raw).hexdigest(),
+                            hashlib.sha256(raw.replace(b"\n",b"\r\n")).hexdigest())
+    return False
+
 def model(report):
     d=draft(report);verify_draft(report,d)
     sections=[
@@ -87,7 +103,8 @@ def build(report,output_dir):
         add_script_runs(doc.add_paragraph(style=style),text)
     path=out/"SYNTHETIC_RU_article.docx";doc.save(path)
     data.update(expected_paragraphs=expected,docx_sha256=digest(path),
-                layout_profile_sha256=digest(PROFILE))
+                layout_profile_sha256=profile_digest(PROFILE),
+                layout_profile_hash_scheme="LF_NORMALIZED_V1")
     (out/"SYNTHETIC_article_manifest.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
     return verify(out)
 
@@ -95,7 +112,7 @@ def verify(output_dir):
     out=Path(output_dir)
     m=json.loads((out/"SYNTHETIC_article_manifest.json").read_text(encoding="utf-8"))
     path=out/"SYNTHETIC_RU_article.docx"
-    if m["label"]!=LABEL or m["official_article_template_verified"] or m["docx_sha256"]!=digest(path) or m["layout_profile_sha256"]!=digest(PROFILE):
+    if m["label"]!=LABEL or m["official_article_template_verified"] or m["docx_sha256"]!=digest(path) or not profile_matches(m,PROFILE):
         raise ValueError("Invalid article manifest or hash mismatch")
     doc=Document(path)
     if [[p.style.name,p.text] for p in doc.paragraphs]!=m["expected_paragraphs"]:

@@ -100,3 +100,30 @@ class RUStyleTests(unittest.TestCase):
             failed=[c for c in qa["checks"] if c["status"]=="FAIL"]
             self.assertTrue(any(c["field"]=="szCs" and c["expected"]==12 for c in failed))
             self.assertEqual({c["location"] for c in failed if c["field"]=="top_margin_mm"},{"section:1","section:5"})
+
+    def test_s07_n03_weight_style_run_and_complex_script(self):
+        from ru_thesis_builder import make_styles
+        from ru_word_runs import add_script_runs
+        from docx.enum.style import WD_STYLE_TYPE
+        mapping={"RUCaption":"caption","RUTableLabel":"table_label"}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"weight.docx"
+            for defect in ("none","caption_style","caption_run","caption_cs","label_style","label_run","character_toggle"):
+                with self.subTest(defect=defect):
+                    doc=Document();make_styles(doc,get_profile(PROFILE))
+                    cap=add_script_runs(doc.add_paragraph(style="RU Caption"),"ชื่อตาราง Caption")
+                    label=add_script_runs(doc.add_paragraph(style="RU Table Label"),"ตาราง Table")
+                    if defect=="caption_style":cap.style.font.bold=True
+                    elif defect=="caption_run":cap.runs[0].bold=True
+                    elif defect=="caption_cs":
+                        e=OxmlElement("w:bCs");cap.runs[0]._r.get_or_add_rPr().append(e)
+                    elif defect=="label_style":label.style.font.bold=False
+                    elif defect=="label_run":label.runs[0].bold=False
+                    elif defect=="character_toggle":
+                        st=doc.styles.add_style("Weight toggle",WD_STYLE_TYPE.CHARACTER)
+                        st.font.bold=True;label.runs[0].style=st
+                    doc.save(path)
+                    qa=audit_styles(path,mapping)
+                    checks=[c for c in qa["checks"] if c["field"] in ("b","bCs")]
+                    self.assertTrue(checks)
+                    self.assertTrue(all(c["status"]=="PASS" for c in checks) if defect=="none" else any(c["status"]=="FAIL" for c in checks))
