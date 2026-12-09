@@ -1,0 +1,11 @@
+*
+!requirements.txt
+!app.py
+!engine.py
+!static/
+!static/**
+!examples/
+!examples/custom.json
+
+!importer.py
+!guard.py

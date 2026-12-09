@@ -1,0 +1,225 @@
+{
+  "title": "Example service experience (generic QA)",
+  "version": "1",
+  "questions": [
+    {
+      "id": "segment",
+      "text": "Customer segment",
+      "kind": "category",
+      "options": [
+        {
+          "code": 1,
+          "label": "A"
+        },
+        {
+          "code": 2,
+          "label": "B"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    },
+    {
+      "id": "VALUE1",
+      "text": "VALUE test item 1",
+      "kind": "scale",
+      "group": "VALUE",
+      "options": [
+        {
+          "code": 1,
+          "label": "1"
+        },
+        {
+          "code": 2,
+          "label": "2"
+        },
+        {
+          "code": 3,
+          "label": "3"
+        },
+        {
+          "code": 4,
+          "label": "4"
+        },
+        {
+          "code": 5,
+          "label": "5"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    },
+    {
+      "id": "VALUE2",
+      "text": "VALUE test item 2",
+      "kind": "scale",
+      "group": "VALUE",
+      "options": [
+        {
+          "code": 1,
+          "label": "1"
+        },
+        {
+          "code": 2,
+          "label": "2"
+        },
+        {
+          "code": 3,
+          "label": "3"
+        },
+        {
+          "code": 4,
+          "label": "4"
+        },
+        {
+          "code": 5,
+          "label": "5"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    },
+    {
+      "id": "VALUE3",
+      "text": "VALUE test item 3",
+      "kind": "scale",
+      "group": "VALUE",
+      "options": [
+        {
+          "code": 1,
+          "label": "1"
+        },
+        {
+          "code": 2,
+          "label": "2"
+        },
+        {
+          "code": 3,
+          "label": "3"
+        },
+        {
+          "code": 4,
+          "label": "4"
+        },
+        {
+          "code": 5,
+          "label": "5"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    },
+    {
+      "id": "INTENT1",
+      "text": "INTENT test item 1",
+      "kind": "scale",
+      "group": "INTENT",
+      "options": [
+        {
+          "code": 1,
+          "label": "1"
+        },
+        {
+          "code": 2,
+          "label": "2"
+        },
+        {
+          "code": 3,
+          "label": "3"
+        },
+        {
+          "code": 4,
+          "label": "4"
+        },
+        {
+          "code": 5,
+          "label": "5"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    },
+    {
+      "id": "INTENT2",
+      "text": "INTENT test item 2",
+      "kind": "scale",
+      "group": "INTENT",
+      "options": [
+        {
+          "code": 1,
+          "label": "1"
+        },
+        {
+          "code": 2,
+          "label": "2"
+        },
+        {
+          "code": 3,
+          "label": "3"
+        },
+        {
+          "code": 4,
+          "label": "4"
+        },
+        {
+          "code": 5,
+          "label": "5"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    },
+    {
+      "id": "INTENT3",
+      "text": "INTENT test item 3",
+      "kind": "scale",
+      "group": "INTENT",
+      "options": [
+        {
+          "code": 1,
+          "label": "1"
+        },
+        {
+          "code": 2,
+          "label": "2"
+        },
+        {
+          "code": 3,
+          "label": "3"
+        },
+        {
+          "code": 4,
+          "label": "4"
+        },
+        {
+          "code": 5,
+          "label": "5"
+        }
+      ],
+      "missing": [
+        9
+      ]
+    }
+  ],
+  "predictors": [
+    "VALUE"
+  ],
+  "outcome": "INTENT",
+  "population_field": "segment",
+  "population_counts": {
+    "1": 60,
+    "2": 40
+  },
+  "assumptions": {
+    "population_counts": {
+      "source": "generic software fixture",
+      "status": "UNVERIFIED_ASSUMPTION"
+    }
+  }
+}

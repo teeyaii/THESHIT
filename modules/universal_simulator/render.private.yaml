@@ -1,0 +1,20 @@
+services:
+  - type: pserv
+    name: theshit-owner-lab
+    runtime: docker
+    plan: starter
+    rootDir: modules/universal_simulator
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    disk:
+      name: lab-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: R18_PASSWORD
+        sync: false
+      - key: R18_REQUIRE_AUTH
+        value: "1"
+      - key: R18_DB
+        value: /data/lab.sqlite3
